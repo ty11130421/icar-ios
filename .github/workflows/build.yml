@@ -1,8 +1,8 @@
-name: build-ipa
+name: build-ipa-ios15.4
 
 on:
   push:
-    branches: [main]
+    branches: [main, ios15.4]
     paths-ignore:
       - 'update/**'
       - '*.md'
@@ -24,8 +24,9 @@ jobs:
       - name: 生成工程
         run: xcodegen generate
 
-      - name: 编译（不签名）
+      - name: 编译（不签名，最低 iOS 15.4）
         run: |
+          set -euo pipefail
           xcodebuild -project iCar.xcodeproj \
             -scheme iCar \
             -configuration Release \
@@ -35,21 +36,28 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             build
-
-      - name: 打包 ipa
-        run: |
-          # 临时签名（ad-hoc）把 App Group 等 entitlements 带进 ipa，
-          # Sideloadly / TrollStore 重签时才有 App Group 可用（付费账号/TrollStore 下小组件才能读 App 数据）
           APP="build/Build/Products/Release-iphoneos/iCar.app"
-          codesign --force --sign - --entitlements CarWidget/CarWidget.entitlements "$APP/PlugIns/CarWidget.appex"
+          echo "--- Info.plist 版本 / 最低系统 ---"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP/Info.plist"
+          MINOS=$(/usr/libexec/PlistBuddy -c "Print :MinimumOSVersion" "$APP/Info.plist")
+          echo "MinimumOSVersion=$MINOS"
+          test "$MINOS" = "15.4"
+          echo "--- 确认没有残留 CarWidget.appex ---"
+          test ! -d "$APP/PlugIns/CarWidget.appex"
+
+      - name: 打包 ipa（ad-hoc 签名以便重签/巨魔安装）
+        run: |
+          set -euo pipefail
+          APP="build/Build/Products/Release-iphoneos/iCar.app"
           codesign --force --sign - --entitlements iCar/iCar.entitlements "$APP"
           mkdir -p Payload
           cp -R "$APP" Payload/
-          zip -qr iCar-unsigned.ipa Payload
-          ls -lh iCar-unsigned.ipa
+          zip -qr iCar-1.39-ios15.4-unsigned.ipa Payload
+          ls -lh iCar-1.39-ios15.4-unsigned.ipa
 
       - name: 上传产物
         uses: actions/upload-artifact@v4
         with:
-          name: iCar-unsigned-ipa
-          path: iCar-unsigned.ipa
+          name: iCar-ios15.4-unsigned-ipa
+          path: iCar-1.39-ios15.4-unsigned.ipa

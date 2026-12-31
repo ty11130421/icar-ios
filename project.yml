@@ -2,10 +2,9 @@ name: iCar
 options:
   bundleIdPrefix: cn.icar
   deploymentTarget:
-    # 最低 iOS 16（2026-12-11 下调，原 17.0）：原生侧全是 UIKit/WebKit 老 API，
-    # 没有 iOS 17 专属调用；网页在 iOS 16 的 WKWebView（Safari 16 引擎）上也不用降级特性。
-    # 若以后要引用 iOS 17+ API，必须包 if #available(iOS 17, *)，否则 iOS 16 设备编译/运行都会挂。
-    iOS: "16.0"
+    # iOS 15.4 兼容分支：主 App 全是 UIKit / WebKit / Metal 老 API；
+    # 原来的 CarWidget / AppIntents 需要 iOS 16/17，本分支不再编译它们。
+    iOS: "15.4"
   createIntermediateGroups: true
 settings:
   base:
@@ -32,6 +31,9 @@ targets:
           - iCar.entitlements
           - CarWeb
           - WebUI
+          # AppIntents / AppShortcutsProvider 是 iOS 16+，iOS 15.4 分支不编译；
+          # 快捷指令仍可通过 carremote://cmd?c=... URL Scheme 触发。
+          - Shared/CarIntents.swift
       - path: iCar/CarWeb
         type: folder
         buildPhase: resources
@@ -44,9 +46,9 @@ targets:
         CFBundleDisplayName: 岁岁长安
         CFBundleDevelopmentRegion: zh_CN
         # 版本号：和下面的 MARKETING_VERSION / CURRENT_PROJECT_VERSION 保持一致
-        # （release-ios.sh 会一起改，别只改一处）
-        CFBundleShortVersionString: "1.38"
-        CFBundleVersion: "61"
+        # 1.39 (62)：iOS 15.4 兼容分支（移除 iOS 16+ 小组件/AppIntents）
+        CFBundleShortVersionString: "1.39"
+        CFBundleVersion: "62"
         UILaunchScreen: {}
         UIUserInterfaceStyle: Dark
         CFBundleURLTypes:
@@ -80,8 +82,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: cn.icar.native
         PRODUCT_NAME: iCar
-        MARKETING_VERSION: "1.38"
-        CURRENT_PROJECT_VERSION: "61"
+        MARKETING_VERSION: "1.39"
+        CURRENT_PROJECT_VERSION: "62"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGN_STYLE: Manual
@@ -90,50 +92,6 @@ targets:
         ENABLE_USER_SCRIPT_SANDBOXING: "NO"
     entitlements:
       path: iCar/iCar.entitlements
-      properties:
-        com.apple.security.application-groups:
-          - group.cn.icar.native
-    dependencies:
-      - target: CarWidget
-        embed: true
-
-  # 桌面小组件（对照官方 CarWidget：App Group 共享车况快照 + App Intents 按钮）
-  CarWidget:
-    type: app-extension
-    platform: iOS
-    sources:
-      - path: CarWidget
-        excludes:
-          - Info.plist
-          - CarWidget.entitlements
-      - path: iCar/Shared
-      - path: iCar/ChangAnAPI.swift
-      - path: iCar/API+Features.swift
-      - path: iCar/Keychain.swift
-      - path: iCar/RSACrypto.swift
-      - path: iCar/DebugLog.swift
-    info:
-      path: CarWidget/Info.plist
-      properties:
-        CFBundleDisplayName: 岁岁长安
-        CFBundleShortVersionString: "1.38"
-        CFBundleVersion: "61"
-        NSExtension:
-          NSExtensionPointIdentifier: com.apple.widgetkit-extension
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: cn.icar.native.CarWidget
-        PRODUCT_NAME: CarWidget
-        MARKETING_VERSION: "1.38"
-        CURRENT_PROJECT_VERSION: "61"
-        TARGETED_DEVICE_FAMILY: "1"
-        CODE_SIGN_STYLE: Manual
-        CODE_SIGNING_REQUIRED: "NO"
-        CODE_SIGNING_ALLOWED: "NO"
-        ENABLE_USER_SCRIPT_SANDBOXING: "NO"
-        SWIFT_VERSION: "5.0"
-    entitlements:
-      path: CarWidget/CarWidget.entitlements
       properties:
         com.apple.security.application-groups:
           - group.cn.icar.native

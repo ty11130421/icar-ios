@@ -1,6 +1,6 @@
 # 岁岁长安 · iOS 原生版
 
-iOS 车控 App：Swift 外壳 + 本机网页界面（WKWebView），最低支持 iOS 16.0。
+iOS 车控 App：Swift 外壳 + 本机网页界面（WKWebView）。本仓库为 **iOS 15.4 兼容分支**（原版最低 iOS 16.0）。
 
 ## 功能
 
@@ -8,13 +8,14 @@ iOS 车控 App：Swift 外壳 + 本机网页界面（WKWebView），最低支持
 - 车况：油量、续航、车锁、空调、门窗、胎压等
 - 快捷控车：解锁、锁车、车窗、天窗、启动 / 熄火、空调、闪灯、寻车
 - 3D 车模、轨迹、360 全景、车辆位置
-- 桌面小组件（车况 / 快捷控车）、Siri 快捷指令
+- 桌面小组件（车况 / 快捷控车）、Siri 快捷指令：**iOS 15.4 分支已移除**（原实现依赖 iOS 16/17 的 AppIntents / 交互小组件）；快捷指令可用「打开 URL」触发 `carremote://cmd?c=LockDoor` 等指令替代
 - 操作二次确认、点击震动、操作提示音、小组件背景三色
 
 ## 更新记录
 
 只记一句话。
 
+- **v1.39 (62)**：iOS 15.4 兼容分支：最低系统降为 iOS 15.4，移除 iOS 16+ 的桌面小组件与 AppIntents（保留主 App / 网页 / 3D / 车控 / URL Scheme）。
 - **v1.38 (61)**：快捷控制新增座椅加热/通风卡（主驾、副驾，档位循环）。
 - **v1.37 (60)**：新增 3D 车模车牌（蓝牌 / 新能源绿牌）和自动取景。
 - **v1.36 (59)**：修复液态玻璃卡片位置偏上、大小不对。
@@ -34,14 +35,14 @@ iOS 车控 App：Swift 外壳 + 本机网页界面（WKWebView），最低支持
 
 ## 编译
 
-用 GitHub Actions 的 macOS 机器构建（`.github/workflows/build.yml`）：推送到 main 自动编译，
-产物是未签名 ipa（Actions → Artifacts → `iCar-unsigned-ipa`）。
-安装需自签名（Sideloadly + 免费 Apple ID，7 天有效）。
+用 GitHub Actions 的 macOS 机器构建（`.github/workflows/build.yml`）：推送到 `main`/`ios15.4` 自动编译，
+产物是未签名 ipa（Actions → Artifacts → `iCar-ios15.4-unsigned-ipa`，文件名 `iCar-1.39-ios15.4-unsigned.ipa`）。
+安装需自签名（Sideloadly + 免费 Apple ID，7 天有效）或 TrollStore。
 
 ## 目录
 
 - `iCar/` App 源码与网页界面
-- `CarWidget/` 桌面小组件
+- `CarWidget/` 桌面小组件（iOS 15.4 分支未编译，仅保留源码供后续参考）
 - `project.yml` 工程配置
 - `scripts/gen-web-hashes.py` 生成网页资源哈希（构建时自动运行）
 

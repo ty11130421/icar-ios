@@ -18,15 +18,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: 安装 XcodeGen
-        env:
-          HOMEBREW_NO_AUTO_UPDATE: 1
-          HOMEBREW_NO_INSTALL_CLEANUP: 1
+      - name: 安装 XcodeGen（直接下载官方二进制，不走 Homebrew）
         run: |
           set -euo pipefail
-          if ! command -v xcodegen >/dev/null 2>&1; then
-            brew install xcodegen
-          fi
+          curl -fsSL --retry 3 -o /tmp/xcodegen.zip \
+            https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          unzip -q /tmp/xcodegen.zip -d /tmp
+          sudo bash /tmp/xcodegen/install.sh
           xcodegen --version
 
       - name: 生成网页资源哈希
@@ -74,8 +72,14 @@ jobs:
           path: iCar-1.39-ios15.4-unsigned.ipa
 
       - name: 发布到 Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ios15.4-v1.39
-          name: iCar 1.39 iOS 15.4 未签名 IPA
-          files: iCar-1.39-ios15.4-unsigned.ipa
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG=ios15.4-v1.39
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" \
+              --title "iCar 1.39 (iOS 15.4 兼容版)" \
+              --notes "最低系统 iOS 15.4，移除 CarWidget 小组件与 AppIntents 快捷指令，保留主 App、WebUI、3D 与 carremote:// URL Scheme。未签名/ad-hoc 签名 IPA，可用 TrollStore、AltStore 等重签安装。"
+          fi
+          gh release upload "$TAG" iCar-1.39-ios15.4-unsigned.ipa --clobber
